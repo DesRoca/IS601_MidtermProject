@@ -6,7 +6,8 @@ from decimal import Decimal
 import logging
 
 from colorama import Fore, init
-
+from app.commands import CalculatorCommand
+from app.input_validators import InputValidator
 from app.calculator import Calculator
 from app.exceptions import OperationError, ValidationError
 from app.history import AutoSaveObserver, LoggingObserver
@@ -50,6 +51,8 @@ def calculator_repl():
                     print(INFO_COLOR + "\nAvailable operations:")
                     for name, description in OperationFactory.get_help().items():
                         print(INFO_COLOR + f"  {name} - {description}")
+                    print(INFO_COLOR + "  queue - Add a calculation to the command queue")
+                    print(INFO_COLOR + "  run_queue - Execute all queued calculations")
                     print(INFO_COLOR + "  history - Show calculation history")
                     print(INFO_COLOR + "  last - Show the last calculation performed")
                     print(INFO_COLOR + "  clear - Clear calculation history")
@@ -69,6 +72,49 @@ def calculator_repl():
                         print(WARNING_COLOR + f"Warning: Could not save history: {e}")
                     print(PROMPT_COLOR + "Goodbye!")
                     break
+
+                if command == 'queue':
+                    try:
+                        operation_name = input(PROMPT_COLOR + "Enter operation: ").lower().strip()
+                        operation = OperationFactory.create_operation(operation_name)
+
+                        a = input(PROMPT_COLOR + "First number: ")
+                        b = input(PROMPT_COLOR + "Second number: ")
+
+                        validated_a = InputValidator.validate_number(a, calc.config)
+                        validated_b = InputValidator.validate_number(b, calc.config)
+
+                        calc.command_queue.add(
+                            CalculatorCommand(operation, validated_a, validated_b)
+                        )
+
+                        print(SUCCESS_COLOR + "Calculation added to queue.")
+
+                    except (ValidationError, OperationError) as e:
+                        print(ERROR_COLOR + f"Error: {e}")
+                    except Exception as e:
+                        print(ERROR_COLOR + f"Unexpected error: {e}")
+
+                    continue
+
+                if command == 'run_queue':
+                    try:
+                        results = calc.command_queue.execute_all(calc)
+
+                        if not results:
+                            print(WARNING_COLOR + "No calculations in queue.")
+                        else:
+                            print(SUCCESS_COLOR + "\nQueued calculations completed:")
+
+                        for result in results:
+                            print(SUCCESS_COLOR + str(result))
+
+                    except (ValidationError, OperationError) as e:
+                        print(ERROR_COLOR + f"Error: {e}")
+                    except Exception as e:
+                        print(ERROR_COLOR + f"Unexpected error: {e}")
+
+                    continue
 
                 if command == 'history':
                     # Display calculation history

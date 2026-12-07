@@ -13,6 +13,7 @@ import pandas as pd
 from app.calculation import Calculation
 from app.calculator_config import CalculatorConfig
 from app.calculator_memento import CalculatorMemento
+from app.commands import CalculatorCommand, CommandQueue
 from app.exceptions import OperationError, ValidationError
 from app.history import HistoryObserver
 from app.input_validators import InputValidator
@@ -61,6 +62,7 @@ class Calculator:
         # Initialize calculation history and operation strategy
         self.history: List[Calculation] = []
         self.operation_strategy: Optional[Operation] = None
+        self.command_queue = CommandQueue()
 
         # Initialize observer list for the Observer pattern
         self.observers: List[HistoryObserver] = []
@@ -180,8 +182,13 @@ class Calculator:
             validated_a = InputValidator.validate_number(a, self.config)
             validated_b = InputValidator.validate_number(b, self.config)
 
-            # Execute the operation strategy
-            result = self.operation_strategy.execute(validated_a, validated_b)
+            # Create and execute a command
+            command = CalculatorCommand(
+                self.operation_strategy,
+                validated_a,
+                validated_b
+            )
+            result = command.execute()
 
             # Create a new Calculation instance with the operation details
             calculation = Calculation(
