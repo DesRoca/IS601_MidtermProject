@@ -16,6 +16,7 @@ from app.operations import (
     IntegerDivision,
     AbsoluteDifference,
     OperationFactory,
+    operation_help,
 )
 
 
@@ -305,3 +306,15 @@ class TestOperationFactory:
 
         with pytest.raises(TypeError, match="Operation class must inherit"):
             OperationFactory.register_operation("invalid", InvalidOperation)
+
+    def test_operation_help(self):
+        assert Addition.help_description == "Add two numbers together."
+
+    def test_dynamic_help(self):
+        OperationFactory.register_operation("test_add", Addition)
+        help_info = OperationFactory.get_help()
+
+        assert "test_add" in help_info
+        assert help_info["test_add"] == Addition.help_description
+
+        OperationFactory._operations.pop("test_add")

@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from decimal import Decimal
 from typing import Dict
 from app.exceptions import ValidationError
+from functools import wraps
 
 
 class Operation(ABC):
@@ -63,6 +64,18 @@ class Operation(ABC):
         return self.__class__.__name__
 
 
+def operation_help(description: str):
+    """
+    Decorator that adds help information to an operation class.
+    """
+    def decorator(operation_class):
+        operation_class.help_description = description
+        return operation_class
+
+    return decorator
+
+
+@operation_help("Add two numbers together.")
 class Addition(Operation):
     """
     Addition operation implementation.
@@ -85,6 +98,7 @@ class Addition(Operation):
         return a + b
 
 
+@operation_help("Subtract two numbers.")
 class Subtraction(Operation):
     """
     Subtraction operation implementation.
@@ -107,6 +121,7 @@ class Subtraction(Operation):
         return a - b
 
 
+@operation_help("Multiply two numbers.")
 class Multiplication(Operation):
     """
     Multiplication operation implementation.
@@ -129,6 +144,7 @@ class Multiplication(Operation):
         return a * b
 
 
+@operation_help("Divide one number by another.")
 class Division(Operation):
     """
     Division operation implementation.
@@ -168,6 +184,7 @@ class Division(Operation):
         return a / b
 
 
+@operation_help("Raise one number to the power of another.")
 class Power(Operation):
     """
     Power (exponentiation) operation implementation.
@@ -207,6 +224,7 @@ class Power(Operation):
         return Decimal(pow(float(a), float(b)))
 
 
+@operation_help("Calculate the nth root of a number.")
 class Root(Operation):
     """
     Root operation implementation.
@@ -249,6 +267,7 @@ class Root(Operation):
         return Decimal(pow(float(a), 1 / float(b)))
 
 
+@operation_help("Calculate the remainder of the division of one number by another.")
 class Modulus(Operation):
     """
     Modulus operation implementation.
@@ -285,6 +304,7 @@ class Modulus(Operation):
         return a % b
 
 
+@operation_help("Perform integer division of one number by another.")
 class IntegerDivision(Operation):
     """
     Integer Division operation implementation.
@@ -321,6 +341,7 @@ class IntegerDivision(Operation):
         return a // b
 
 
+@operation_help("Calculate what percentage one number is of another.")
 class Percentage(Operation):
     """
     Percentage operation implementation.
@@ -357,6 +378,7 @@ class Percentage(Operation):
         return (a / b) * Decimal("100")
 
 
+@operation_help("Calculate the absolute difference between two numbers.")
 class AbsoluteDifference(Operation):
     """
     Absolute Difference operation implementation.
@@ -419,6 +441,16 @@ class OperationFactory:
         if not issubclass(operation_class, Operation):
             raise TypeError("Operation class must inherit from Operation")
         cls._operations[name.lower()] = operation_class
+
+    @classmethod
+    def get_help(cls) -> Dict[str, str]:
+        """
+        Return help descriptions for all registered operations.
+        """
+        return {
+            name: getattr(operation_class, "help_description", "No description available.")
+            for name, operation_class in cls._operations.items()
+        }
 
     @classmethod
     def create_operation(cls, operation_type: str) -> Operation:

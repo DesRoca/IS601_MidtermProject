@@ -47,7 +47,9 @@ def calculator_repl():
                 if command == 'help':
                     # Display available commands
                     print(INFO_COLOR + "\nAvailable commands:")
-                    print(INFO_COLOR + "  add, subtract, multiply, divide, power, root, modulus, percent, int_divide, abs_diff - Perform calculations")
+                    print(INFO_COLOR + "\nAvailable operations:")
+                    for name, description in OperationFactory.get_help().items():
+                        print(INFO_COLOR + f"  {name} - {description}")
                     print(INFO_COLOR + "  history - Show calculation history")
                     print(INFO_COLOR + "  last - Show the last calculation performed")
                     print(INFO_COLOR + "  clear - Clear calculation history")
@@ -150,7 +152,9 @@ def calculator_repl():
 
                         # Normalize the result if it's a Decimal
                         if isinstance(result, Decimal):
-                            result = format(result.normalize(), 'f')
+                            result = calc.history[-1].format_result(
+                                precision=calc.config.precision
+                            )
 
                         print(SUCCESS_COLOR + f"\nResult: {result}")
                     except (ValidationError, OperationError) as e:
