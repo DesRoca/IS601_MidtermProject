@@ -67,7 +67,7 @@ class Calculation:
                 else self._raise_invalid_root(x, y)
             ),
             "Modulus": lambda x, y: x % y if y != 0 else self._raise_div_zero(),
-            "Percentage": lambda x, y: (x * y) / Decimal(100),
+            "Percentage": lambda x, y: (x / y) * Decimal("100") if y != 0 else self._raise_div_zero(),
             "IntegerDivision": lambda x, y: x // y if y != 0 else self._raise_div_zero(),
             "AbsoluteDifference": lambda x, y: abs(x - y)
         }

@@ -37,6 +37,7 @@ def calculator():
             # Return an instance of Calculator with the mocked config
             yield Calculator(config=config)
 
+
 # Helper function to assert printed output while ignoring ANSI color codes
 def assert_printed(mock_print, expected_output):
     """
@@ -61,6 +62,7 @@ def test_calculator_initialization(calculator):
     assert calculator.redo_stack == []
     assert calculator.operation_strategy is None
 
+
 # Test Logging Setup
 
 @patch('app.calculator.logging.info')
@@ -73,6 +75,7 @@ def test_logging_setup(logging_info_mock):
         # Instantiate calculator to trigger logging
         calculator = Calculator(CalculatorConfig())
         logging_info_mock.assert_any_call("Calculator initialized with configuration")
+
 
 # Test Adding and Removing Observers
 
@@ -88,12 +91,14 @@ def test_remove_observer(calculator):
     calculator.remove_observer(observer)
     assert observer not in calculator.observers
 
+
 # Test Setting Operations
 
 def test_set_operation(calculator):
     operation = OperationFactory.create_operation('add')
     calculator.set_operation(operation)
     assert calculator.operation_strategy == operation
+
 
 # Test Performing Operations
 
@@ -115,6 +120,14 @@ def test_perform_operation_operation_error(calculator):
         calculator.perform_operation(2, 3)
 
 
+def test_percentage_result_matches_history(calculator):
+    calculator.set_operation(OperationFactory.create_operation("percent"))
+    result = calculator.perform_operation(25, 200)
+
+    assert result == Decimal("12.5")
+    assert calculator.history[-1].result == result
+
+
 def test_unexpected_operation_error(calculator):
     # Test that an unexpected error during operation execution is wrapped in OperationError
     operation = Mock()
@@ -123,6 +136,7 @@ def test_unexpected_operation_error(calculator):
 
     with pytest.raises(OperationError, match='Operation failed: operation failed'):
         calculator.perform_operation(2, 3)
+
 
 # Test Undo/Redo Functionality
 
@@ -160,6 +174,7 @@ def test_undo_redo_restore_history(calculator):
     assert calculator.redo() is True
     assert calculator.history == previous_history
 
+
 # Test History Management
 
 def test_history_max_size(calculator):
@@ -188,7 +203,7 @@ def test_save_empty_history(calculator):
     # Test that saving an empty history creates an empty CSV file with headers
     calculator.save_history()
 
-    saved_history = pd.read_csv(calculator.config.history_file)
+    saved_history = pd.read_csv(calculator.config.history_file, encoding=calculator.config.default_encoding)
     assert saved_history.empty
     assert list(saved_history.columns) == [
         'operation',
@@ -211,6 +226,7 @@ def test_logging_setup_failure(calculator):
     with patch('app.calculator.logging.basicConfig', side_effect=OSError('log failure')):
         with pytest.raises(OSError, match='log failure'):
             Calculator(config=calculator.config)
+
 
 # Test Loading History
 
@@ -248,7 +264,11 @@ def test_load_empty_history(calculator):
         'operand2',
         'result',
         'timestamp',
-    ]).to_csv(calculator.config.history_file, index=False)
+    ]).to_csv(
+        calculator.config.history_file,
+        index=False,
+        encoding=calculator.config.default_encoding
+    )
 
     calculator.load_history()
 
@@ -285,6 +305,7 @@ def test_load_history_error(calculator):
         with pytest.raises(OperationError, match='Failed to load history: load failed'):
             calculator.load_history()
 
+
 # Test Clearing History
 
 def test_clear_history(calculator):
@@ -295,6 +316,7 @@ def test_clear_history(calculator):
     assert calculator.history == []
     assert calculator.undo_stack == []
     assert calculator.redo_stack == []
+
 
 # Test History Display and DataFrame Conversion
 
@@ -323,6 +345,17 @@ def test_show_history(calculator):
     assert calculator.show_history() == ['Addition(2, 3) = 5']
 
 
+def test_history_precision(calculator):
+    calculator.config.precision = 2
+    calculator.set_operation(OperationFactory.create_operation("divide"))
+
+    calculator.perform_operation(1, 3)
+
+    history = calculator.show_history()
+
+    assert history[-1].endswith("= 0.33")
+
+
 def test_last_calculation(calculator):
     # Test that last_calculation returns None 
     # when history is empty and returns the last calculation 
@@ -333,6 +366,7 @@ def test_last_calculation(calculator):
     calculator.perform_operation(2, 3)
 
     assert calculator.last_calculation() is calculator.history[-1]
+
 
 # Test Calculation Memento Serialization
 
@@ -376,6 +410,7 @@ def test_calculator_memento_from_dict():
     assert memento.history[0].result == Decimal('5')
     assert memento.history[0].timestamp == timestamp
     assert memento.timestamp == timestamp
+
 
 # Test REPL Commands (using patches for input/output handling)
 

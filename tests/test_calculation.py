@@ -55,7 +55,14 @@ def test_root():
     calc = Calculation(operation="Root", operand1=Decimal("16"), operand2=Decimal("2"))
     assert calc.result == Decimal("4")
 
-
+def test_percentage():
+    calc = Calculation(
+        operation="Percentage",
+        operand1=Decimal("25"),
+        operand2=Decimal("200"),
+    )
+    assert calc.result == Decimal("12.5")
+    
 def test_invalid_root():
     with pytest.raises(OperationError, match="Cannot calculate root of negative number"):
         Calculation(operation="Root", operand1=Decimal("-16"), operand2=Decimal("2"))
